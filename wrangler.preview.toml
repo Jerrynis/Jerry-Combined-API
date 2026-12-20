@@ -1,0 +1,8 @@
+name = "jerry-combined-api2"
+main = "C:/Users/Administrator/Documents/Jerry-Combined-API-main/src/index.ts"
+compatibility_date = "2026-01-15"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+DISABLE_FLAC = "false"
+BILI_VERCEL_PROXY = "https://bilibili.jerrynis.com/"

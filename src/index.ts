@@ -23,6 +23,7 @@
 // ============================================================
 
 import { navPage, baDocPage, animeDocPage, bingDocPage, hitokotoDocPage, hotsearchDocPage, weatherDocPage, musicDocPage } from './pages'
+import { SITE_ICON_URL } from './theme'
 import { handleBa } from './ba/handler'
 import { handleAnime } from './anime/handler'
 import { handleBing } from './bing/handler'
@@ -35,6 +36,8 @@ import { jsonResponse, htmlResponse, errorResponse, handleOptions, redirectRespo
 export default {
   async fetch(request: Request, env: any, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
+    // 文档示例、复制出来的接口地址、在线预览都以本次请求的访问地址为基准
+    const origin = url.origin
 
     // Handle CORS preflight for all routes
     if (request.method === 'OPTIONS') {
@@ -45,9 +48,9 @@ export default {
     let path = url.pathname.replace(/\/+$/, '')
     if (path === '') path = '/'
 
-    // ─── Favicon ───
+    // ─── Favicon：使用指定站点图标 ───
     if (path === '/favicon.ico') {
-      return redirectResponse('https://img.jerry-nis.top/d8703c5c-4c4a-49cc-bd94-3363c9eda2d8.png', 'public, max-age=86400')
+      return redirectResponse(SITE_ICON_URL, 'public, max-age=86400')
     }
 
     // ─── Health check ───
@@ -55,7 +58,7 @@ export default {
       return jsonResponse({
         status: 'ok',
         service: 'jerry-combined-api',
-        version: '1.1.0',
+        version: '1.2.0',
         timestamp: new Date().toISOString(),
         modules: ['ba', 'anime', 'bing', 'hitokoto', 'hotsearch', 'weather', 'music'],
       })
@@ -63,28 +66,28 @@ export default {
 
     // ─── Documentation / Navigation pages (exact matches) ───
     if (path === '/') {
-      return htmlResponse(navPage())
+      return htmlResponse(navPage(origin))
     }
     if (path === '/ba') {
-      return htmlResponse(baDocPage())
+      return htmlResponse(baDocPage(origin))
     }
     if (path === '/anime') {
-      return htmlResponse(animeDocPage())
+      return htmlResponse(animeDocPage(origin))
     }
     if (path === '/bing') {
-      return htmlResponse(bingDocPage())
+      return htmlResponse(bingDocPage(origin))
     }
     if (path === '/hitokoto') {
-      return htmlResponse(hitokotoDocPage())
+      return htmlResponse(hitokotoDocPage(origin))
     }
     if (path === '/hotsearch') {
-      return htmlResponse(hotsearchDocPage())
+      return htmlResponse(hotsearchDocPage(origin))
     }
     if (path === '/weather') {
-      return htmlResponse(weatherDocPage())
+      return htmlResponse(weatherDocPage(origin))
     }
     if (path === '/music') {
-      return htmlResponse(musicDocPage())
+      return htmlResponse(musicDocPage(origin))
     }
 
     // ─── API routes ───
@@ -112,7 +115,7 @@ export default {
 
     // ─── 404 ───
     if (request.headers.get('accept')?.includes('text/html')) {
-      return htmlResponse(navPage(), 200)
+      return htmlResponse(navPage(origin), 200)
     }
     return errorResponse('Not Found. Visit / for API documentation.', 404)
   },
