@@ -40,25 +40,25 @@ async function fetchOrigin(url: string, timeoutMs: number): Promise<Response | n
   }
 }
 
-function imageResponse(upstream: Response, source: string, cacheControl: string): Response {
+function imageResponse(upstream: Response, source: string): Response {
   const h = new Headers(upstream.headers);
   h.delete('Set-Cookie');
   h.set('Content-Type', upstream.headers.get('Content-Type') || 'image/webp');
-  // 缓存策略由调用方决定：无种子随机图允许短暂私有缓存，便于保存当前图片；刷新仍会回到源站取新图。
-  h.set('Cache-Control', cacheControl);
+  // 随机端点禁止浏览器缓存，否则刷新不换图；服务端另按图片地址缓存字节
+  h.set('Cache-Control', 'no-store');
   h.set('Access-Control-Allow-Origin', '*');
   h.set('X-Pic-Source', source);
   return new Response(upstream.body, { status: 200, headers: h });
 }
 
 // 同一张图在两源共用同一个缓存键（主源地址），回源命中的结果也能复用。
-export async function servePic(relPath: string, ctx: ExecutionContext, cacheControl: string = 'no-store'): Promise<Response> {
+export async function servePic(relPath: string, ctx: ExecutionContext): Promise<Response> {
   const mirrorUrl = `${PIC_MIRROR}/${relPath}`;
   const cacheKey = new Request(mirrorUrl);
   const cache = caches.default;
 
   const hit = await cache.match(cacheKey);
-  if (hit) return imageResponse(hit, 'cache', cacheControl);
+  if (hit) return imageResponse(hit, 'cache');
 
   const mirrorP = fetchOrigin(mirrorUrl, MIRROR_TIMEOUT_MS).then(res => (res ? { res, source: 'mirror' } : null));
   const r2P = fetchOrigin(`${PIC_R2}/${relPath}`, R2_TIMEOUT_MS).then(res => (res ? { res, source: 'r2' } : null));
@@ -70,7 +70,7 @@ export async function servePic(relPath: string, ctx: ExecutionContext, cacheCont
     // 两源都取不到：交回浏览器直连主源，至少还有机会拿到
     return new Response(null, {
       status: 302,
-      headers: { Location: mirrorUrl, 'Cache-Control': cacheControl, 'Access-Control-Allow-Origin': '*' },
+      headers: { Location: mirrorUrl, 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' },
     });
   }
 
@@ -82,7 +82,7 @@ export async function servePic(relPath: string, ctx: ExecutionContext, cacheCont
     },
   });
   ctx.waitUntil(cache.put(cacheKey, toCache.clone()));
-  return imageResponse(toCache, pick.source, cacheControl);
+  return imageResponse(toCache, pick.source);
 }
 
 // 本站完整链接：只回显调用方显式传的参数，作为 JSON 里的 url 返回。

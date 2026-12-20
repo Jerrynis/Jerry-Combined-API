@@ -8,11 +8,6 @@ export const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Headers': 'Content-Type, Cookie',
 };
 
-// 无种子的直接访问：允许浏览器短时间私有缓存，右键保存命中同一张；F5 刷新会重新请求并随机。
-export const RANDOM_IMAGE_CACHE = 'private, max-age=300';
-// 带 t/ts 的图片地址是稳定内容，可长期强缓存。
-export const SEEDED_IMAGE_CACHE = 'public, max-age=31536000, immutable';
-
 export function jsonResponse(data: unknown, status = 200, extraHeaders: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(data), {
     status,
@@ -132,24 +127,6 @@ export function pickFromPool(pool: string[], seed?: string): string {
   return seed
     ? pool[hashCode(seed) % pool.length]
     : pool[Math.floor(Math.random() * pool.length)];
-}
-
-// 生成一次性的随机种子。用于把“未带种子的随机访问”重定向到稳定的图片地址：
-// 首次访问仍然随机，之后刷新、收藏、下载同一个地址都会得到同一张图。
-export function newImageSeed(): string {
-  return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
-}
-
-// 给随机图片地址补齐 t 种子与解析后的方向，保证同一 URL 在不同时间/设备上指向同一张图。
-export function seedUrl(target: URL | string, seed?: string, orientation?: Orientation): string {
-  const next = new URL(target.toString());
-  if (!next.searchParams.get('t') && !next.searchParams.get('ts')) {
-    next.searchParams.set('t', seed || newImageSeed());
-  }
-  if (orientation && !next.searchParams.get('orientation')) {
-    next.searchParams.set('orientation', orientation);
-  }
-  return next.toString();
 }
 
 export type Orientation = 'landscape' | 'portrait';

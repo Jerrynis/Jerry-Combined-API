@@ -565,6 +565,7 @@ code {
 }
 .preview-image-info { margin-top: 13px; color: var(--text-2); font-size: .83rem; line-height: 1.75; text-align: center; }
 .preview-image-info .cap { color: #fff; font-weight: 620; }
+
 .preview-quote { position: relative; max-width: 720px; margin: 0 auto; padding: 1.8rem 1.2rem 1.4rem; text-align: center; }
 .preview-quote .qmark {
   display: block; margin-bottom: .5rem; color: rgba(255, 255, 255, .48);
@@ -896,22 +897,6 @@ p[style*="color:var(--text-2)"] code { font-size: .9em; }
   .console-response div { flex-direction: column; gap: 1px; }
 }
 
-/* ── Rendering performance: keep blur on primary surfaces, flatten nested layers ── */
-.origin-strip, .hero-badge, .hero .eyebrow, .try-btn.ghost, .table-wrap, .code-block,
-.info-box, .feature-item, .search-input, .preview-input, .preview-select {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-.origin-strip { background: rgba(15, 18, 24, .72); }
-.hero-badge, .hero .eyebrow { background: rgba(15, 18, 24, .58); }
-.try-btn.ghost { background: rgba(15, 18, 24, .72); }
-.table-wrap { background: rgba(15, 18, 24, .79); }
-.info-box { background: rgba(14, 17, 23, .83); }
-.feature-item { background: rgba(15, 18, 24, .80); }
-.card { -webkit-backdrop-filter: blur(16px) saturate(118%); backdrop-filter: blur(16px) saturate(118%); }
-.hero-console, .page-header, .preview-panel { -webkit-backdrop-filter: blur(18px) saturate(118%); backdrop-filter: blur(18px) saturate(118%); }
-.hero-stat { -webkit-backdrop-filter: blur(14px) saturate(115%); backdrop-filter: blur(14px) saturate(115%); }
-
 /* ── Accessibility / graceful degradation ── */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -1017,7 +1002,7 @@ function hidePageLoader() {
   }, 700);
 }
 
-// 初次进入时的 PageLoader：只做一次短暂开场，不再阻塞等待整张壁纸下载完成，壁纸随后淡入。
+// 初次进入时的 PageLoader：等页面和首张壁纸都稳定后再淡出，最多等待 6.5 秒。
 (function initInitialPageLoader() {
   var loader = document.getElementById('pageLoader');
   if (!loader) return;
@@ -1026,18 +1011,18 @@ function hidePageLoader() {
   function finishBoot() {
     if (settled) return;
     settled = true;
-    var remaining = Math.max(0, 240 - (Date.now() - bootStart));
+    var remaining = Math.max(0, 680 - (Date.now() - bootStart));
     setTimeout(function() {
       hidePageLoader();
       document.body.classList.add('is-ready');
     }, remaining);
   }
   var pageLoaded = new Promise(function(resolve) {
-    if (document.readyState !== 'loading') resolve();
-    else document.addEventListener('DOMContentLoaded', resolve, { once: true });
+    if (document.readyState === 'complete') resolve();
+    else window.addEventListener('load', resolve, { once: true });
   });
-  var safety = new Promise(function(resolve) { setTimeout(resolve, 650); });
-  Promise.race([pageLoaded, safety]).then(finishBoot, finishBoot);
+  var safety = new Promise(function(resolve) { setTimeout(resolve, 6500); });
+  Promise.race([Promise.all([WALLPAPER_INITIAL, pageLoaded]), safety]).then(finishBoot, finishBoot);
 })();
 
 // 蔚蓝档案随机壁纸背景：固定请求 https://api.jerrynis.com/ba/wallpaper。
@@ -1113,8 +1098,7 @@ function hidePageLoader() {
   function loadWallpaper() {
     var token = ++seq;
     setState('loading');
-    var seed = Date.now() + '-' + Math.floor(Math.random() * 100000);
-    var url = SITE_ORIGIN + '/ba/wallpaper?orientation=auto&t=' + encodeURIComponent(seed) + '&_bg=' + encodeURIComponent(seed);
+    var url = SITE_ORIGIN + '/ba/wallpaper?orientation=auto&_bg=' + Date.now() + '-' + Math.floor(Math.random() * 100000);
     fetch(url, { cache: 'no-store', mode: 'cors', credentials: 'omit' }).then(function(res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.blob();
@@ -1129,19 +1113,18 @@ function hidePageLoader() {
   loadWallpaper();
 })();
 
-// 无刷新前端路由：只请求 <main> 局部数据，保留壁纸与导航；悬停站内链接时空闲预取。
+// 无刷新前端路由：点击站内导航时只替换 <main>，保留壁纸、导航和当前页面的滚动状态管理。
 (function initSeamlessRouter() {
   var currentMain = document.getElementById('main-content');
-  if (!currentMain || !window.fetch || !window.history || !history.pushState) return;
+  if (!currentMain || !window.fetch || !window.DOMParser || !window.history || !history.pushState) return;
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   var progress = document.getElementById('routeProgress');
   var renderedUrl = new URL(location.href);
   var seq = 0;
+  var abortController = null;
   var slowTimer = null;
   var routeLoaderShown = false;
   var progressTimer = null;
-  var routeCache = {};
-  var prefetchTimer = null;
 
   function navKey(pathname) {
     var p = pathname.replace(/\/+$/, '') || '/';
@@ -1159,40 +1142,6 @@ function hidePageLoader() {
       if (active) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
-  }
-
-  function routeKey(url) { return url.pathname + url.search; }
-
-  // 同一路由的局部 JSON 只取一次；之后点击、前进后退都直接命中内存缓存。
-  function fetchRoute(url) {
-    var key = routeKey(url);
-    if (routeCache[key]) return routeCache[key];
-    var pending = fetch(key, {
-      method: 'GET',
-      headers: { 'Accept': 'application/json', 'X-Jerry-Route': '1' },
-      credentials: 'same-origin',
-    }).then(function(res) {
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      var type = res.headers.get('content-type') || '';
-      if (type.indexOf('application/json') === -1) throw new Error('Not a route payload');
-      return res.json();
-    }).then(function(data) {
-      if (!data || typeof data.html !== 'string') throw new Error('Invalid route payload');
-      return data;
-    }).catch(function(err) {
-      delete routeCache[key];
-      throw err;
-    });
-    routeCache[key] = pending;
-    return pending;
-  }
-
-  function prefetchRoute(targetUrl) {
-    var url;
-    try { url = new URL(targetUrl, location.href); } catch (e) { return; }
-    if (url.origin !== location.origin) return;
-    if (url.pathname === renderedUrl.pathname && url.search === renderedUrl.search) return;
-    if (!routeCache[routeKey(url)]) fetchRoute(url).catch(function() {});
   }
 
   function beginRouteProgress() {
@@ -1225,24 +1174,28 @@ function hidePageLoader() {
     } catch (e) {}
   }
 
-  function runPageScripts(scriptCode) {
+  function runPageScripts(parsedDoc) {
     var oldScripts = document.querySelectorAll('script[data-page-script]');
     for (var i = 0; i < oldScripts.length; i++) oldScripts[i].remove();
-    if (!scriptCode) return;
-    var script = document.createElement('script');
-    script.setAttribute('data-page-script', '');
-    script.textContent = scriptCode;
-    document.body.appendChild(script);
+    var newScripts = parsedDoc.querySelectorAll('script[data-page-script]');
+    for (var j = 0; j < newScripts.length; j++) {
+      var script = document.createElement('script');
+      script.setAttribute('data-page-script', '');
+      script.textContent = newScripts[j].textContent || '';
+      document.body.appendChild(script);
+    }
   }
 
-  function swapContent(payload, url, title) {
+  function swapContent(parsedDoc, url, title) {
+    var nextMain = parsedDoc.getElementById('main-content');
+    if (!nextMain) throw new Error('Invalid page document');
     stopMediaBeforeLeave();
-    currentMain.innerHTML = payload.html;
+    currentMain.innerHTML = nextMain.innerHTML;
     currentMain.setAttribute('tabindex', '-1');
     document.title = title || 'Jerry API';
     markActiveNav(url.pathname);
     syncSiteOriginNodes();
-    runPageScripts(payload.script || '');
+    runPageScripts(parsedDoc);
     try { currentMain.focus({ preventScroll: true }); } catch (e) {}
     var announcer = document.getElementById('routeAnnouncer');
     if (announcer) announcer.textContent = (title || '页面') + ' 已加载';
@@ -1278,6 +1231,8 @@ function hidePageLoader() {
     }
 
     var token = ++seq;
+    if (abortController) abortController.abort();
+    abortController = new AbortController();
     if (slowTimer) { clearTimeout(slowTimer); slowTimer = null; }
     setRouting(true);
     beginRouteProgress();
@@ -1287,10 +1242,24 @@ function hidePageLoader() {
       showPageLoader('正在切换页面…');
     }, 280);
 
-    fetchRoute(url).then(function(payload) {
+    fetch(url.pathname + url.search, {
+      method: 'GET',
+      headers: { 'Accept': 'text/html', 'X-Requested-With': 'jerry-spa' },
+      signal: abortController.signal,
+      cache: 'no-store',
+      credentials: 'same-origin',
+    }).then(function(res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var type = res.headers.get('content-type') || '';
+      if (type.indexOf('text/html') === -1) throw new Error('Not an HTML page');
+      return res.text();
+    }).then(function(html) {
       if (token !== seq) return;
-      var nextTitle = (payload.title || 'Jerry API').trim();
-      swapContent(payload, url, nextTitle);
+      var parsedDoc = new DOMParser().parseFromString(html, 'text/html');
+      var nextMain = parsedDoc.getElementById('main-content');
+      if (!nextMain) throw new Error('Invalid page document');
+      var nextTitle = (parsedDoc.title || 'Jerry API').trim();
+      swapContent(parsedDoc, url, nextTitle);
       renderedUrl = new URL(url.href);
       if (options.push) history.pushState({ jerryRoute: true }, '', url.pathname + url.search + url.hash);
       if (url.hash) {
@@ -1304,7 +1273,8 @@ function hidePageLoader() {
         window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       }
       finishNavigation(token);
-    }).catch(function() {
+    }).catch(function(err) {
+      if (err && err.name === 'AbortError') return;
       if (token !== seq) return;
       if (slowTimer) { clearTimeout(slowTimer); slowTimer = null; }
       setRouting(false);
@@ -1343,48 +1313,11 @@ function hidePageLoader() {
     navigate(url.href, { push: true });
   });
 
-  // 悬停/聚焦站内链接 55ms 后空闲预取局部数据，正常点击时直接命中缓存。
-  document.addEventListener('mouseover', function(e) {
-    var anchor = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-    if (!anchor || anchor.hasAttribute('download')) return;
-    var targetAttr = anchor.getAttribute('target');
-    if (targetAttr && targetAttr !== '_self') return;
-    var raw = anchor.getAttribute('href');
-    if (!raw || raw.charAt(0) === '#') return;
-    if (prefetchTimer) clearTimeout(prefetchTimer);
-    var href = anchor.href;
-    prefetchTimer = setTimeout(function() { prefetchTimer = null; prefetchRoute(href); }, 55);
-  });
-  document.addEventListener('mouseout', function() {
-    if (prefetchTimer) { clearTimeout(prefetchTimer); prefetchTimer = null; }
-  });
-  document.addEventListener('focusin', function(e) {
-    var anchor = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-    if (!anchor || anchor.hasAttribute('download')) return;
-    var targetAttr = anchor.getAttribute('target');
-    if (targetAttr && targetAttr !== '_self') return;
-    var raw = anchor.getAttribute('href');
-    if (!raw || raw.charAt(0) === '#') return;
-    prefetchRoute(anchor.href);
-  });
-
   window.addEventListener('popstate', function() {
     navigate(location.href, { push: false, pop: true });
   });
 
   // 暴露一个只读调试入口，便于确认壁纸是否被路由复用。
-  window.JerryRouter = { navigate: navigate, prefetch: prefetchRoute, cache: routeCache };
+  window.JerryRouter = { navigate: navigate };
 })();
 `
-
-function fnv1a(text: string): string {
-  let hash = 2166136261
-  for (let i = 0; i < text.length; i++) {
-    hash ^= text.charCodeAt(i)
-    hash = Math.imul(hash, 16777619)
-  }
-  return (hash >>> 0).toString(36)
-}
-
-// 内容变化时 URL 自动变化，让静态资源可以放心地长期强缓存。
-export const ASSET_VERSION = `${fnv1a(GLASS_CSS)}-${fnv1a(SHARED_JS)}`
