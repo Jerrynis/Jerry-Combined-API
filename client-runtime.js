@@ -1,4 +1,4 @@
-var SITE_ORIGIN = window.location.origin;
+var SITE_ORIGIN = 'https://api.jerrynis.com';
 var WALLPAPER_INITIAL = new Promise(function(resolve) { window.__resolveWallpaperInitial = resolve; });
 var WALLPAPER_INITIAL_SETTLED = false;
 
@@ -175,8 +175,8 @@ function hidePageLoader() {
   function loadWallpaper() {
     var token = ++seq;
     setState('loading');
-    var url = '/ba/wallpaper?orientation=auto&_bg=' + Date.now() + '-' + Math.floor(Math.random() * 100000);
-    fetch(url, { cache: 'no-store' }).then(function(res) {
+    var url = SITE_ORIGIN + '/ba/wallpaper?orientation=auto&_bg=' + Date.now() + '-' + Math.floor(Math.random() * 100000);
+    fetch(url, { cache: 'no-store', mode: 'cors', credentials: 'omit' }).then(function(res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.blob();
     }).then(function(blob) {

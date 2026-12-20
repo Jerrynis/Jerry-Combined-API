@@ -5,7 +5,7 @@
 // 两个端点都由 Worker 直出图片字节，不再 302 跳转到图床域名。
 // ============================================================
 
-import { jsonResponse, errorResponse, pickFromPool, resolveOrientation, type Orientation } from '../shared';
+import { jsonResponse, errorResponse, pickFromPool, resolveOrientation, seedUrl, newImageSeed, RANDOM_IMAGE_CACHE, SEEDED_IMAGE_CACHE, type Orientation } from '../shared';
 import { servePic, selfUrl } from '../picstore';
 import { BA_WALLPAPERS } from './wallpapers';
 import { BA_WALLPAPERS_PORTRAIT } from './wallpapers-portrait';
@@ -391,31 +391,34 @@ export async function handleBa(request: Request, url: URL, env: any, ctx: Execut
   const orientation = url.searchParams.get('orientation');
   // 时间戳种子：提供 t 或 ts 时，同一值固定返回同一张图；缺省则随机
   const seed = url.searchParams.get('t') || url.searchParams.get('ts');
+  const oKey = resolveOrientation(orientation, request);
 
   // ── ba随机官方图（Worker 直出图片字节）──
   if (subPath === 'random' || subPath === 'ba' || subPath === '') {
-    return servePic(getRandomImagePic(seed || undefined), ctx);
+    // 无种子：可私有缓存，保存命中同一张；刷新回源重新随机。带种子：同址永久同一张。
+    return servePic(getRandomImagePic(seed || undefined), ctx, seed ? SEEDED_IMAGE_CACHE : RANDOM_IMAGE_CACHE);
   }
   if (subPath === 'json') {
+    const responseSeed = seed || newImageSeed();
     return jsonResponse({
       code: 200,
       message: 'success',
-      url: selfUrl(request, '/ba/random', ['t', 'ts']),
+      url: seedUrl(selfUrl(request, '/ba/random', ['t', 'ts']), responseSeed),
       type: 'image',
     });
   }
 
 
   // ── ba随机壁纸（默认按设备自动适配横竖屏，可用 orientation=landscape|portrait 强制）──
-  const oKey = resolveOrientation(orientation, request);
   if (subPath === 'wallpaper' || subPath === 'wallpaper/random') {
-    return servePic(pickWallpaperPic(oKey, seed || undefined), ctx);
+    return servePic(pickWallpaperPic(oKey, seed || undefined), ctx, seed ? SEEDED_IMAGE_CACHE : RANDOM_IMAGE_CACHE);
   }
   if (subPath === 'wallpaper/json') {
+    const responseSeed = seed || newImageSeed();
     return jsonResponse({
       code: 200,
       message: 'success',
-      url: selfUrl(request, '/ba/wallpaper', ['orientation', 't', 'ts']),
+      url: seedUrl(selfUrl(request, '/ba/wallpaper', ['orientation', 't', 'ts']), responseSeed, oKey),
       type: 'image',
       orientation: oKey,
     });

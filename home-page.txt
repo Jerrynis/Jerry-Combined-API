@@ -1,0 +1,53 @@
+export function navPage(_origin: string = API_ORIGIN): string {
+  const origin = API_ORIGIN
+  const modules = [
+    { key: 'ba', number: '01', title: 'BA 随机图', desc: 'Blue Archive 官方图与高清壁纸，支持横竖屏与固定种子', meta: '4 个端点', href: '/ba' },
+    { key: 'anime', number: '02', title: '二次元随机图', desc: '横屏 6600 张、竖屏 1600 张插画，自动适配设备方向', meta: '2 个端点', href: '/anime' },
+    { key: 'bing', number: '03', title: 'Bing 每日壁纸', desc: '必应每日壁纸，支持 UHD、随机和近 8 天列表', meta: '5 个端点', href: '/bing' },
+    { key: 'hotsearch', number: '04', title: '每日热搜', desc: '聚合知乎、微博、B站与头条热搜', meta: '5 个端点', href: '/hotsearch' },
+    { key: 'hitokoto', number: '05', title: '一言', desc: '582 条语录，七个分类，支持 JSON、纯文本与 JSONP', meta: '580+ 条', href: '/hitokoto' },
+    { key: 'music', number: '06', title: '网易云音乐', desc: '搜索、歌单、歌词与播放，VIP 歌曲自动解灰', meta: '120+ 个端点', href: '/music' },
+    { key: 'weather', number: '07', title: '天气与位置', desc: 'Open-Meteo 实时天气与 48 小时预报，支持城市、坐标和 IP', meta: '4 个端点', href: '/weather' },
+  ]
+  const rows = modules.map(m =>
+    `<a class="module-row" href="${m.href}">
+      <span class="module-number">${m.number}</span>
+      <span class="module-name">${uiIcon(m.key)}${m.title}</span>
+      <span class="module-desc">${m.desc}</span>
+      <span class="module-meta">${m.meta}</span>
+      <span class="module-arrow" aria-hidden="true">→</span>
+    </a>`
+  ).join('')
+
+  const content = `
+    <section class="home-intro">
+      <div class="intro-copy">
+        <div class="intro-meta">
+          <span class="meta-dot"></span><span>${escapeHtml(origin)}</span><span class="meta-sep">/</span><span>个人接口集合</span>
+        </div>
+        <h1 class="intro-title">Jerry API</h1>
+        <p class="intro-lead">把常用的小接口放在一起：随机图片、壁纸、音乐、热搜、天气，以及只言片语。</p>
+        <p class="intro-note">免费调用，支持跨域。每个模块下面都有文档和可以直接试的预览；接口地址固定为 <code>${escapeHtml(origin)}</code>。<a class="text-link" href="#modules">查看接口目录 ↓</a></p>
+      </div>
+      <aside class="intro-aside" aria-label="接口基地址与快速入口">
+        <div class="aside-block">
+          <span class="aside-label">接口基地址</span>
+          <div class="aside-value"><code>${escapeHtml(origin)}</code><button class="aside-copy" type="button" onclick="copyText(SITE_ORIGIN, this)">复制</button></div>
+        </div>
+        <div class="aside-block">
+          <span class="aside-label">随便看看</span>
+          <a class="aside-link" href="${escapeHtml(origin)}/ba/wallpaper" target="_blank" rel="noopener"><span>GET /ba/wallpaper</span><span>打开壁纸 ↗</span></a>
+          <a class="aside-link" href="${escapeHtml(origin)}/hitokoto/random" target="_blank" rel="noopener"><span>GET /hitokoto/random</span><span>随机一言 ↗</span></a>
+        </div>
+      </aside>
+    </section>
+    <section class="module-index" id="modules" aria-labelledby="module-index-title">
+      <div class="index-head">
+        <h2 class="index-title" id="module-index-title">接口目录</h2>
+        <span class="index-count">7 个模块 · 130+ 个端点</span>
+      </div>
+      <div class="module-list">${rows}</div>
+    </section>
+  `
+  return page('首页', 'home', content, origin)
+}

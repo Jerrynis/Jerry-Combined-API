@@ -5,8 +5,15 @@ const worker = require('./.test-build/index.js').default;
 const cacheStore = new Map();
 globalThis.caches = {
   default: {
-    async match(req) { return cacheStore.get(req.url); },
-    async put(req, res) { cacheStore.set(req.url, res); },
+    async match(req) {
+      const entry = cacheStore.get(req.url);
+      return entry ? new Response(entry.body, { status: entry.status, headers: entry.headers }) : undefined;
+    },
+    async put(req, res) {
+      // Like the real Cache API, store bytes so every match returns a fresh, readable Response.
+      const body = Buffer.from(await res.arrayBuffer());
+      cacheStore.set(req.url, { status: res.status, headers: [...res.headers.entries()], body });
+    },
     async delete(req) { return cacheStore.delete(req.url); },
   },
 };

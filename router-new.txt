@@ -1,0 +1,246 @@
+// 无刷新前端路由：只请求 <main> 局部数据，保留壁纸与导航；悬停站内链接时空闲预取。
+(function initSeamlessRouter() {
+  var currentMain = document.getElementById('main-content');
+  if (!currentMain || !window.fetch || !window.history || !history.pushState) return;
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  var progress = document.getElementById('routeProgress');
+  var renderedUrl = new URL(location.href);
+  var seq = 0;
+  var slowTimer = null;
+  var routeLoaderShown = false;
+  var progressTimer = null;
+  var routeCache = {};
+  var prefetchTimer = null;
+
+  function navKey(pathname) {
+    var p = pathname.replace(/\/+$/, '') || '/';
+    return p === '/' ? 'home' : p.split('/')[1];
+  }
+
+  function markActiveNav(pathname) {
+    var key = navKey(pathname);
+    var links = document.querySelectorAll('.navbar-link');
+    for (var i = 0; i < links.length; i++) {
+      var link = links[i];
+      var href = link.getAttribute('href') || '/';
+      var active = navKey(href) === key;
+      link.classList.toggle('active', active);
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+  }
+
+  function routeKey(url) { return url.pathname + url.search; }
+
+  // 同一路由的局部 JSON 只取一次；之后点击、前进后退都直接命中内存缓存。
+  function fetchRoute(url) {
+    var key = routeKey(url);
+    if (routeCache[key]) return routeCache[key];
+    var pending = fetch(key, {
+      method: 'GET',
+      headers: { 'Accept': 'application/json', 'X-Jerry-Route': '1' },
+      credentials: 'same-origin',
+    }).then(function(res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var type = res.headers.get('content-type') || '';
+      if (type.indexOf('application/json') === -1) throw new Error('Not a route payload');
+      return res.json();
+    }).then(function(data) {
+      if (!data || typeof data.html !== 'string') throw new Error('Invalid route payload');
+      return data;
+    }).catch(function(err) {
+      delete routeCache[key];
+      throw err;
+    });
+    routeCache[key] = pending;
+    return pending;
+  }
+
+  function prefetchRoute(targetUrl) {
+    var url;
+    try { url = new URL(targetUrl, location.href); } catch (e) { return; }
+    if (url.origin !== location.origin) return;
+    if (url.pathname === renderedUrl.pathname && url.search === renderedUrl.search) return;
+    if (!routeCache[routeKey(url)]) fetchRoute(url).catch(function() {});
+  }
+
+  function beginRouteProgress() {
+    if (!progress) return;
+    if (progressTimer) { clearTimeout(progressTimer); progressTimer = null; }
+    progress.classList.remove('is-active', 'is-done');
+    void progress.offsetWidth;
+    progress.classList.add('is-active');
+  }
+
+  function finishRouteProgress() {
+    if (!progress) return;
+    progress.classList.remove('is-active');
+    progress.classList.add('is-done');
+    progressTimer = setTimeout(function() {
+      progress.classList.remove('is-done');
+      progressTimer = null;
+    }, 420);
+  }
+
+  function setRouting(flag) {
+    document.body.classList.toggle('is-routing', flag);
+    var main = document.getElementById('main-content');
+    if (main) main.setAttribute('aria-busy', flag ? 'true' : 'false');
+  }
+
+  function stopMediaBeforeLeave() {
+    try {
+      if (window.mpAudio && typeof window.mpAudio.pause === 'function') window.mpAudio.pause();
+    } catch (e) {}
+  }
+
+  function runPageScripts(scriptCode) {
+    var oldScripts = document.querySelectorAll('script[data-page-script]');
+    for (var i = 0; i < oldScripts.length; i++) oldScripts[i].remove();
+    if (!scriptCode) return;
+    var script = document.createElement('script');
+    script.setAttribute('data-page-script', '');
+    script.textContent = scriptCode;
+    document.body.appendChild(script);
+  }
+
+  function swapContent(payload, url, title) {
+    stopMediaBeforeLeave();
+    currentMain.innerHTML = payload.html;
+    currentMain.setAttribute('tabindex', '-1');
+    document.title = title || 'Jerry API';
+    markActiveNav(url.pathname);
+    syncSiteOriginNodes();
+    runPageScripts(payload.script || '');
+    try { currentMain.focus({ preventScroll: true }); } catch (e) {}
+    var announcer = document.getElementById('routeAnnouncer');
+    if (announcer) announcer.textContent = (title || '页面') + ' 已加载';
+  }
+
+  function finishNavigation(token) {
+    if (token !== seq) return;
+    if (slowTimer) { clearTimeout(slowTimer); slowTimer = null; }
+    setRouting(false);
+    if (routeLoaderShown) { hidePageLoader(); routeLoaderShown = false; }
+    finishRouteProgress();
+  }
+
+  function navigate(targetUrl, options) {
+    options = options || {};
+    var url;
+    try { url = new URL(targetUrl, location.href); } catch (e) { return; }
+    if (url.origin !== location.origin) {
+      if (options.push) location.assign(url.href);
+      return;
+    }
+    // 与“当前已经渲染的页面”比较，而不是与刚被浏览器 popstate 改掉的地址比较。
+    var here = renderedUrl;
+    if (url.pathname === here.pathname && url.search === here.search) {
+      renderedUrl = new URL(url.href);
+      if (url.hash) {
+        var hashTarget = document.getElementById(decodeURIComponent(url.hash.slice(1)));
+        if (hashTarget) hashTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (options.push || options.pop) {
+        window.scrollTo({ top: 0, behavior: options.pop ? 'instant' : 'smooth' });
+      }
+      return;
+    }
+
+    var token = ++seq;
+    if (slowTimer) { clearTimeout(slowTimer); slowTimer = null; }
+    setRouting(true);
+    beginRouteProgress();
+    slowTimer = setTimeout(function() {
+      if (token !== seq) return;
+      routeLoaderShown = true;
+      showPageLoader('正在切换页面…');
+    }, 280);
+
+    fetchRoute(url).then(function(payload) {
+      if (token !== seq) return;
+      var nextTitle = (payload.title || 'Jerry API').trim();
+      swapContent(payload, url, nextTitle);
+      renderedUrl = new URL(url.href);
+      if (options.push) history.pushState({ jerryRoute: true }, '', url.pathname + url.search + url.hash);
+      if (url.hash) {
+        setTimeout(function() {
+          if (token !== seq) return;
+          var el = document.getElementById(decodeURIComponent(url.hash.slice(1)));
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          else window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+        }, 45);
+      } else {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      }
+      finishNavigation(token);
+    }).catch(function() {
+      if (token !== seq) return;
+      if (slowTimer) { clearTimeout(slowTimer); slowTimer = null; }
+      setRouting(false);
+      if (routeLoaderShown) { hidePageLoader(); routeLoaderShown = false; }
+      finishRouteProgress();
+      // 任何异常都退回浏览器原生导航，保证站点仍可正常使用。
+      if (options.push) location.assign(url.href);
+      else if (options.pop) location.reload();
+    });
+  }
+
+  document.addEventListener('click', function(e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var anchor = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!anchor) return;
+    if (anchor.hasAttribute('download')) return;
+    var targetAttr = anchor.getAttribute('target');
+    if (targetAttr && targetAttr !== '_self') return;
+    var raw = anchor.getAttribute('href');
+    if (!raw || raw.charAt(0) === '#') return;
+    var url;
+    try { url = new URL(anchor.href, location.href); } catch (err) { return; }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+    if (url.origin !== location.origin) return;
+    if (url.protocol === 'http:' && location.protocol === 'https:') return;
+    var here = new URL(location.href);
+    if (url.pathname === here.pathname && url.search === here.search) {
+      if (url.hash) return;
+      e.preventDefault();
+      if (location.hash) history.pushState({ jerryRoute: true }, '', url.pathname + url.search);
+      else history.replaceState(history.state, '', url.pathname + url.search);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    e.preventDefault();
+    navigate(url.href, { push: true });
+  });
+
+  // 悬停/聚焦站内链接 55ms 后空闲预取局部数据，正常点击时直接命中缓存。
+  document.addEventListener('mouseover', function(e) {
+    var anchor = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!anchor || anchor.hasAttribute('download')) return;
+    var targetAttr = anchor.getAttribute('target');
+    if (targetAttr && targetAttr !== '_self') return;
+    var raw = anchor.getAttribute('href');
+    if (!raw || raw.charAt(0) === '#') return;
+    if (prefetchTimer) clearTimeout(prefetchTimer);
+    var href = anchor.href;
+    prefetchTimer = setTimeout(function() { prefetchTimer = null; prefetchRoute(href); }, 55);
+  });
+  document.addEventListener('mouseout', function() {
+    if (prefetchTimer) { clearTimeout(prefetchTimer); prefetchTimer = null; }
+  });
+  document.addEventListener('focusin', function(e) {
+    var anchor = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!anchor || anchor.hasAttribute('download')) return;
+    var targetAttr = anchor.getAttribute('target');
+    if (targetAttr && targetAttr !== '_self') return;
+    var raw = anchor.getAttribute('href');
+    if (!raw || raw.charAt(0) === '#') return;
+    prefetchRoute(anchor.href);
+  });
+
+  window.addEventListener('popstate', function() {
+    navigate(location.href, { push: false, pop: true });
+  });
+
+  // 暴露一个只读调试入口，便于确认壁纸是否被路由复用。
+  window.JerryRouter = { navigate: navigate, prefetch: prefetchRoute, cache: routeCache };
+})();
