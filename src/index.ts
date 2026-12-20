@@ -23,7 +23,7 @@
 // ============================================================
 
 import { navPage, baDocPage, animeDocPage, bingDocPage, hitokotoDocPage, hotsearchDocPage, weatherDocPage, musicDocPage } from './pages'
-import { SITE_ICON_URL } from './theme'
+import { API_ORIGIN, SITE_ICON_URL } from './theme'
 import { handleBa } from './ba/handler'
 import { handleAnime } from './anime/handler'
 import { handleBing } from './bing/handler'
@@ -36,8 +36,8 @@ import { jsonResponse, htmlResponse, errorResponse, handleOptions, redirectRespo
 export default {
   async fetch(request: Request, env: any, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url)
-    // 文档示例、复制出来的接口地址、在线预览都以本次请求的访问地址为基准
-    const origin = url.origin
+    // 文档示例、复制出来的接口地址、在线预览固定使用线上 API 域名
+    const origin = API_ORIGIN
 
     // Handle CORS preflight for all routes
     if (request.method === 'OPTIONS') {

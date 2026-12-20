@@ -1,10 +1,10 @@
 // ============================================================
 // Unified HTML page generators for Jerry Combined API
-// Frosted-glass theme — wallpaper & previews follow the current request origin
+// Frosted-glass content theme with a fixed top navigation and a fixed API origin
 // ============================================================
 
 import { routes } from './music/routes'
-import { GLASS_CSS, SHARED_JS, SITE_ICON_URL, uiIcon } from './theme'
+import { API_ORIGIN, GLASS_CSS, SHARED_JS, SITE_ICON_URL, uiIcon } from './theme'
 
 // Extract route data for music docs (serializable only)
 const musicRoutesData = JSON.stringify(
@@ -22,9 +22,9 @@ function escapeHtml(str: string): string {
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-// 当前访问地址：所有文档示例、响应 URL 和预览都以它为基准。
-function siteUrl(origin: string, path: string): string {
-  return `${origin.replace(/\/+$/, '')}${path.startsWith('/') ? path : `/${path}`}`
+// 固定接口地址：所有文档示例、响应 URL 和预览都以它为基准。
+function siteUrl(_origin: string, path: string): string {
+  return `${API_ORIGIN}${path.startsWith('/') ? path : `/${path}`}`
 }
 
 function endpointBlock(origin: string, path: string, label: string): string {
@@ -53,27 +53,26 @@ function navBar(active: string): string {
     <div class="wallpaper-layer"></div>
     <div class="wallpaper-layer"></div>
     <div class="scene-veil"></div>
+    <div class="scene-glow scene-glow-a"></div>
+    <div class="scene-glow scene-glow-b"></div>
   </div>
   <nav class="navbar" aria-label="主导航">
     <a class="navbar-brand" href="/" aria-label="Jerry API 首页">
       <span class="brand-mark"><img src="${SITE_ICON_URL}" alt="" width="40" height="40" decoding="async" referrerpolicy="no-referrer"></span>
-      <span class="brand-copy">
-        <span class="brand-name">Jerry API</span>
-        <span class="brand-sub">COMBINED SERVICE</span>
-      </span>
+      <span class="brand-name">Jerry API</span>
     </a>
     <div class="navbar-links">${links}</div>
     <div class="navbar-tools">
-      <span class="wallpaper-pill" title="页面背景来自当前站点的 /ba/wallpaper"><span class="wallpaper-dot"></span>BA 随机壁纸</span>
-      <button class="wallpaper-refresh" type="button" data-wallpaper-refresh aria-label="从当前站点换一张蔚蓝档案随机壁纸" title="从当前站点随机换一张蔚蓝档案壁纸">${uiIcon('refresh')}<span>换一张</span></button>
+      <span class="wallpaper-pill" title="壁纸固定来自 ${API_ORIGIN}/ba/wallpaper"><span class="wallpaper-dot"></span>BA 壁纸</span>
+      <button class="wallpaper-refresh" type="button" data-wallpaper-refresh aria-label="换一张蔚蓝档案随机壁纸" title="从 api.jerrynis.com 随机换一张蔚蓝档案壁纸">${uiIcon('refresh')}<span>换一张</span></button>
     </div>
   </nav>`
 }
 
 function page(title: string, active: string, content: string, origin: string, extraScript: string = ''): string {
-  const originStrip = active === 'home' ? '' : `<div class="origin-strip" title="文档示例、接口地址和在线预览均使用当前访问网址">
-    <span class="origin-live"></span><span>当前站点</span><code data-site-origin>${escapeHtml(origin)}</code>
-    <button class="origin-copy" type="button" onclick="copyText(location.origin, this)">复制网址</button>
+  const originStrip = active === 'home' ? '' : `<div class="origin-strip" title="文档示例、接口地址和在线预览均使用固定接口域名">
+    <span class="origin-live"></span><span>固定接口地址</span><code data-site-origin>${escapeHtml(origin)}</code>
+    <button class="origin-copy" type="button" onclick="copyText(SITE_ORIGIN, this)">复制网址</button>
   </div>`
   const pageScript = extraScript ? `<script data-page-script>${extraScript}</script>` : ''
   return `<!DOCTYPE html>
@@ -97,7 +96,7 @@ function page(title: string, active: string, content: string, origin: string, ex
       <div class="page-loader__name">Jerry API</div>
       <div class="page-loader__sub">Combined Service</div>
       <div class="page-loader__track"><i></i></div>
-      <div class="page-loader__hint" id="pageLoaderHint">正在接入当前站点 · <code data-site-origin>${escapeHtml(origin)}</code></div>
+      <div class="page-loader__hint" id="pageLoaderHint">正在连接 · <code data-site-origin>${escapeHtml(origin)}</code></div>
     </div>
   </div>
   <a class="skip-link" href="#main-content">跳到主要内容</a>
@@ -134,9 +133,10 @@ function infoBox(title: string, items: string[]): string {
 
 // ─── Navigation Page ───
 
-export function navPage(origin: string = ''): string {
+export function navPage(_origin: string = API_ORIGIN): string {
+  const origin = API_ORIGIN
   const cards = [
-    { key: 'ba', cls: 'card--ba', title: 'BA 随机图', desc: 'Blue Archive 官方图与高清壁纸，横竖屏自动适配。支持同源直出、稳定种子与 JSON 返回。', tag: '4 个端点 · 官方图 / 壁纸', href: '/ba' },
+    { key: 'ba', cls: 'card--ba', title: 'BA 随机图', desc: 'Blue Archive 官方图与高清壁纸，横竖屏自动适配。支持接口直出、稳定种子与 JSON 返回。', tag: '4 个端点 · 官方图 / 壁纸', href: '/ba' },
     { key: 'anime', cls: 'card--anime', title: '二次元随机图', desc: '精选二次元高清插画，横屏 6600 张、竖屏 1600 张，自动适配设备方向。', tag: '2 个端点 · 自动横竖屏', href: '/anime' },
     { key: 'bing', cls: 'card--bing', title: 'Bing 每日壁纸', desc: '必应每日高清壁纸，支持 UHD、随机与近 8 天列表。', tag: '5 个端点 · UHD / 随机 / 列表', href: '/bing' },
     { key: 'hotsearch', cls: 'card--hotsearch', title: '每日热搜', desc: '聚合知乎、微博、B站与头条热搜，并发抓取，B站 WBI 签名鉴权。', tag: '5 个端点 · 聚合热搜', href: '/hotsearch' },
@@ -161,25 +161,25 @@ export function navPage(origin: string = ''): string {
         <p class="sub">图片、壁纸、热搜、一言、音乐与天气，七个模块汇入一个入口。每一次请求，都轻盈地抵达 Cloudflare 边缘。</p>
         <div class="hero-actions">
           <a class="try-btn" href="#modules">探索全部接口 <span aria-hidden="true">↗</span></a>
-          <a class="try-btn ghost" href="/ba/wallpaper" target="_blank" rel="noopener">调用壁纸 API <span aria-hidden="true">↗</span></a>
+          <a class="try-btn ghost" href="${escapeHtml(siteUrl(origin, '/ba/wallpaper'))}" target="_blank" rel="noopener">调用壁纸 API <span aria-hidden="true">↗</span></a>
         </div>
         <div class="badges">
           <span class="hero-badge">Cloudflare Workers</span>
           <span class="hero-badge">TypeScript</span>
           <span class="hero-badge">CORS Ready</span>
           <span class="hero-badge">边缘缓存</span>
-          <span class="hero-badge">同源预览</span>
+          <span class="hero-badge">固定域名</span>
         </div>
       </div>
-      <aside class="hero-console" aria-label="当前站点接口预览">
+      <aside class="hero-console" aria-label="固定接口地址预览">
         <div class="console-head">
           <span class="console-lights"><i></i><i></i><i></i></span>
-          <span>Current site · Live</span>
-          <span class="console-live">同源请求</span>
+          <span>API base · Fixed</span>
+          <span class="console-live">固定域名</span>
         </div>
         <div class="console-body">
-          <div class="console-label">当前网址 / Current origin</div>
-          <code class="console-origin" data-site-origin title="${escapeHtml(origin)}">${escapeHtml(origin) || '当前访问地址'}</code>
+          <div class="console-label">固定接口地址 / API base</div>
+          <code class="console-origin" data-site-origin title="${escapeHtml(origin)}">${escapeHtml(origin)}</code>
           <div class="console-request"><span class="console-method">GET</span><span class="console-path">/ba/wallpaper</span></div>
           <div class="console-response">
             <div><span>HTTP</span><b class="console-ok">200 OK</b></div>
@@ -187,7 +187,7 @@ export function navPage(origin: string = ''): string {
             <div><span>Access-Control-Allow-Origin</span><b>*</b></div>
           </div>
         </div>
-        <div class="console-foot"><span>背景实时取自当前站点</span><code>/ba/wallpaper</code></div>
+        <div class="console-foot"><span>背景固定取自 api.jerrynis.com</span><code>/ba/wallpaper</code></div>
       </aside>
       <div class="hero-stats">
         <div class="hero-stat"><div class="num">07</div><div class="lbl">API 模块</div></div>
@@ -201,7 +201,7 @@ export function navPage(origin: string = ''): string {
         <span class="section-kicker">Explore the collection</span>
         <h2>七个模块，一站直达</h2>
       </div>
-      <p>实时预览与可复制示例，接口地址自动跟随当前访问域名。</p>
+      <p>实时预览与可复制示例，接口地址固定为 api.jerrynis.com。</p>
     </div>
     <div class="cards-grid" id="modules">${cardHtml}</div>
   `
@@ -236,7 +236,7 @@ function loadPreview() {
       var extra = data.orientation ? ' · ' + data.orientation : '';
       body.innerHTML = '<div class="preview-result">'
         + '<div class="preview-image-frame" id="pvFrame"><img class="preview-image" id="pvImg" alt="${caption}"></div>'
-        + '<div class="preview-image-info"><span class="cap">${caption}</span> · 来自当前站点的随机图片' + extra + '</div>'
+        + '<div class="preview-image-info"><span class="cap">${caption}</span> · 来自 api.jerrynis.com 的随机图片' + extra + '</div>'
         + '</div>';
       var img = document.getElementById('pvImg');
       var frame = document.getElementById('pvFrame');
@@ -248,7 +248,7 @@ function loadPreview() {
         body.innerHTML = '<div class="preview-error">随机图片加载失败，请稍后重试</div>';
         restore();
       });
-      // 响应里的图片地址也重新以当前站点为基准，并附加缓存破坏参数。
+      // 响应里的图片地址也重新以固定接口域名为基准，并附加缓存破坏参数。
       var imageUrl = new URL(data.url || '/', SITE_ORIGIN);
       var previewUrl = new URL(imageUrl.pathname + imageUrl.search, SITE_ORIGIN);
       previewUrl.searchParams.set('_r', Date.now() + '-' + Math.floor(Math.random() * 100000));
@@ -267,7 +267,8 @@ loadPreview();
 // 时间戳种子说明（BA 官方图 / BA 壁纸 / 二次元随机图通用）
 const SEED_NOTE = `<p style="margin-top:.6rem;color:var(--text-2);font-size:.9rem">时间戳固定图片：<code>t</code> / <code>ts</code> 接受任意字符串，最常用的就是时间戳。同一个值必定返回同一张图，换值即换图，不传则每次随机。想「每天固定一张」就传当天 0 点的秒级时间戳（如 <code>?t=1728000000</code>），跨过当天会自动换图。</p>`;
 
-export function baDocPage(origin: string = ''): string {
+export function baDocPage(_origin: string = API_ORIGIN): string {
+  const origin = API_ORIGIN
   const baPreviewScript = imagePreviewScript(siteUrl(origin, '/ba/json'), 'Blue Archive');
   const officialJsonSample = JSON.stringify({
     code: 200,
@@ -286,7 +287,7 @@ export function baDocPage(origin: string = ''): string {
     <div class="page-header">
       <a class="back-link" href="/">← 返回首页</a>
       <h1>${iconTile('ba')} BA 随机图 API</h1>
-      <p class="subtitle">随机 Blue Archive 图片，分「官方图」「高清壁纸」两类，图片直接由本站域名返回，支持 JSON 格式</p>
+      <p class="subtitle">随机 Blue Archive 图片，分「官方图」「高清壁纸」两类，图片直接由 api.jerrynis.com 返回，支持 JSON 格式</p>
     </div>
 
     <div class="section">
@@ -295,10 +296,10 @@ export function baDocPage(origin: string = ''): string {
         <thead><tr><th>方法</th><th>路径</th><th>说明</th></tr></thead>
         <tbody>
           <tr><td colspan="3" class="table-group">ba随机官方图（记忆大厅 + 部分剧情）</td></tr>
-          <tr><td>${badge('GET')}</td><td><code>/ba/random</code></td><td>直接返回随机官方 BA 图片（本域名直出，不跳转）</td></tr>
+          <tr><td>${badge('GET')}</td><td><code>/ba/random</code></td><td>直接返回随机官方 BA 图片（api.jerrynis.com 直出，不跳转）</td></tr>
           <tr><td>${badge('GET')}</td><td><code>/ba/json</code></td><td>JSON 格式返回随机官方图片 URL</td></tr>
           <tr><td colspan="3" class="table-group">ba随机壁纸（横屏 + 竖屏）</td></tr>
-          <tr><td>${badge('GET')}</td><td><code>/ba/wallpaper</code></td><td>直接返回随机 BA 壁纸（自动适配横竖屏，本域名直出）</td></tr>
+          <tr><td>${badge('GET')}</td><td><code>/ba/wallpaper</code></td><td>直接返回随机 BA 壁纸（自动适配横竖屏，api.jerrynis.com 直出）</td></tr>
           <tr><td>${badge('GET')}</td><td><code>/ba/wallpaper/json</code></td><td>JSON 格式返回随机壁纸 URL</td></tr>
         </tbody>
       </table></div>
@@ -319,7 +320,7 @@ export function baDocPage(origin: string = ''): string {
 
     <div class="section">
       <h2 class="section-title">使用示例</h2>
-      ${endpointBlock(origin, '/ba/random', '官方图 · 本域名直出图片')}
+      ${endpointBlock(origin, '/ba/random', '官方图 · api.jerrynis.com 直出图片')}
       ${endpointBlock(origin, '/ba/wallpaper', '壁纸 · 自动适配横竖屏')}
       ${endpointBlock(origin, '/ba/wallpaper?orientation=landscape', '壁纸 · 仅横屏')}
       ${endpointBlock(origin, '/ba/wallpaper?orientation=portrait', '壁纸 · 仅竖屏')}
@@ -336,7 +337,7 @@ export function baDocPage(origin: string = ''): string {
     ${infoBox('详细信息', [
       '官方图：记忆大厅 + 部分剧情场景的随机图片',
       '壁纸：横屏 1042 张（最高 8060×5691）+ 竖屏 501 张（最高 6600×10327），均为 .webp；默认按设备自动适配横竖屏，可用 orientation 强制指定',
-      '图片端点直接返回图片字节，地址始终是本域名，不会跳转到图床；图库走双源：jsdmirror 为主源，超时或失败自动切 R2 回源',
+      '图片端点直接返回图片字节，地址始终是 api.jerrynis.com，不会跳转到图床；图库走双源：jsdmirror 为主源，超时或失败自动切 R2 回源',
     ])}
 
     <div style="margin-top: 1.5rem; display: flex; gap: 1rem; flex-wrap: wrap;">
@@ -365,7 +366,8 @@ export function baDocPage(origin: string = ''): string {
 
 // ─── Anime Random Image Docs ───
 
-export function animeDocPage(origin: string = ''): string {
+export function animeDocPage(_origin: string = API_ORIGIN): string {
+  const origin = API_ORIGIN
   const animePreviewScript = imagePreviewScript(siteUrl(origin, '/anime/json'), '二次元插画');
   const animeJsonSample = JSON.stringify({
     code: 200,
@@ -378,7 +380,7 @@ export function animeDocPage(origin: string = ''): string {
     <div class="page-header">
       <a class="back-link" href="/">← 返回首页</a>
       <h1>${iconTile('anime')} 二次元随机图 API</h1>
-      <p class="subtitle">精选二次元高清插画随机返回，横屏 6600 张 / 竖屏 1600 张，自动适配设备方向，图片直接由本站域名返回，支持 JSON 格式</p>
+      <p class="subtitle">精选二次元高清插画随机返回，横屏 6600 张 / 竖屏 1600 张，自动适配设备方向，图片直接由 api.jerrynis.com 返回，支持 JSON 格式</p>
     </div>
 
     <div class="section">
@@ -386,7 +388,7 @@ export function animeDocPage(origin: string = ''): string {
       <div class="table-wrap"><table>
         <thead><tr><th>方法</th><th>路径</th><th>说明</th></tr></thead>
         <tbody>
-          <tr><td>${badge('GET')}</td><td><code>/anime/random</code></td><td>直接返回随机插画（自动适配横竖屏，本域名直出）</td></tr>
+          <tr><td>${badge('GET')}</td><td><code>/anime/random</code></td><td>直接返回随机插画（自动适配横竖屏，api.jerrynis.com 直出）</td></tr>
           <tr><td>${badge('GET')}</td><td><code>/anime/json</code></td><td>JSON 格式返回插画 URL 与实际方向</td></tr>
         </tbody>
       </table></div>
@@ -407,7 +409,7 @@ export function animeDocPage(origin: string = ''): string {
 
     <div class="section">
       <h2 class="section-title">使用示例</h2>
-      ${endpointBlock(origin, '/anime/random', '插画 · 自动适配横竖屏，本域名直出图片')}
+      ${endpointBlock(origin, '/anime/random', '插画 · 自动适配横竖屏，api.jerrynis.com 直出图片')}
       ${endpointBlock(origin, '/anime/random?orientation=landscape', '插画 · 仅横屏')}
       ${endpointBlock(origin, '/anime/random?orientation=portrait', '插画 · 仅竖屏')}
       ${endpointBlock(origin, '/anime/random?t=1728000000', '插画 · 时间戳固定，同值恒为同一张')}
@@ -422,7 +424,7 @@ export function animeDocPage(origin: string = ''): string {
     ${infoBox('详细信息', [
       '插画：横屏 6600 张（最大 8060×7140）+ 竖屏 1600 张（最大 6704×9597），均为 .webp',
       '默认按设备自动适配横竖屏，可用 orientation 强制指定方向；t / ts 传时间戳可固定返回同一张图',
-      '图片端点直接返回图片字节，地址始终是本域名，不会跳转到图床；图库走双源：jsdmirror 为主源，超时或失败自动切 R2 回源',
+      '图片端点直接返回图片字节，地址始终是 api.jerrynis.com，不会跳转到图床；图库走双源：jsdmirror 为主源，超时或失败自动切 R2 回源',
     ])}
 
     <div style="margin-top: 1.5rem; display: flex; gap: 1rem; flex-wrap: wrap;">
@@ -514,7 +516,8 @@ function loadHotPreview() {
 loadHotPreview();
 `
 
-export function hotsearchDocPage(origin: string = ''): string {
+export function hotsearchDocPage(_origin: string = API_ORIGIN): string {
+  const origin = API_ORIGIN
   const content = `
     <div class="page-header">
       <a class="back-link" href="/">← 返回首页</a>
@@ -644,7 +647,8 @@ function loadWeatherPreview() {
 loadWeatherPreview();
 `
 
-export function weatherDocPage(origin: string = ''): string {
+export function weatherDocPage(_origin: string = API_ORIGIN): string {
+  const origin = API_ORIGIN
   const content = `
     <div class="page-header">
       <a class="back-link" href="/">← 返回首页</a>
@@ -979,7 +983,8 @@ function mpPrev() { if (mpList.length) mpPlayIndex((mpIndex - 1 + mpList.length)
 musicSearch();
 `
 
-export function musicDocPage(origin: string = ''): string {
+export function musicDocPage(_origin: string = API_ORIGIN): string {
+  const origin = API_ORIGIN
   const musicScript = `
 var allRoutes = ${musicRoutesData};
 var tableBody = document.getElementById('routeTableBody');
@@ -1170,7 +1175,7 @@ function loadBingPreview() {
     })
     .then(function(data) {
       var d = data.data || {};
-      // 预览图也走当前站点的 /bing/image，不再直接把必应 CDN 地址写进 img。
+      // 预览图也走固定接口域名的 /bing/image，不再直接把必应 CDN 地址写进 img。
       var previewUrl = new URL('/bing/image', SITE_ORIGIN);
       previewUrl.searchParams.set('_r', Date.now() + '-' + Math.floor(Math.random() * 100000));
       body.innerHTML = '<div class="preview-result">'
@@ -1193,7 +1198,8 @@ function loadBingPreview() {
 loadBingPreview();
 `
 
-export function bingDocPage(origin: string = ''): string {
+export function bingDocPage(_origin: string = API_ORIGIN): string {
+  const origin = API_ORIGIN
   const content = `
     <div class="page-header">
       <a class="back-link" href="/">← 返回首页</a>
@@ -1288,7 +1294,8 @@ function loadHitokotoPreview() {
 loadHitokotoPreview();
 `
 
-export function hitokotoDocPage(origin: string = ''): string {
+export function hitokotoDocPage(_origin: string = API_ORIGIN): string {
+  const origin = API_ORIGIN
   const content = `
     <div class="page-header">
       <a class="back-link" href="/">← 返回首页</a>

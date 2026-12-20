@@ -22,6 +22,7 @@ export function uiIcon(name: string, className: string = ''): string {
   return `<svg${className ? ` class="${className}"` : ''} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${path}</svg>`
 }
 
+export const API_ORIGIN = 'https://api.jerrynis.com'
 export const SITE_ICON_URL = 'https://www.jerrynis.com/favicon/icon.png'
 
 export const GLASS_CSS = `
@@ -52,7 +53,7 @@ export const GLASS_CSS = `
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; scroll-padding-top: 112px; }
+html { scroll-behavior: smooth; scroll-padding-top: 86px; }
 body {
   position: relative;
   min-height: 100vh;
@@ -119,73 +120,64 @@ img { max-width: 100%; }
   box-shadow: inset 0 0 200px 44px rgba(0, 0, 0, .58);
 }
 
-/* ── Glass navigation ── */
+/* ── Fixed top navigation ── */
 .navbar {
-  position: sticky; top: 16px; z-index: 100;
-  width: min(1240px, calc(100% - 32px)); margin: 16px auto 0;
-  padding: 9px 11px 9px 16px;
-  display: flex; align-items: center; gap: 14px;
-  border: 1px solid var(--glass-line); border-radius: 24px;
-  background: rgba(18, 21, 28, .58);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, .24), inset 0 1px 0 rgba(255, 255, 255, .13);
-  -webkit-backdrop-filter: blur(24px) saturate(125%);
-  backdrop-filter: blur(24px) saturate(125%);
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  width: 100%; height: 60px; margin: 0;
+  padding: 0 max(24px, calc((100vw - 1180px) / 2));
+  display: flex; align-items: center; gap: 22px;
+  border: 0; border-bottom: 1px solid rgba(255, 255, 255, .11); border-radius: 0;
+  background: rgba(12, 14, 18, .89);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(18px) saturate(110%);
+  backdrop-filter: blur(18px) saturate(110%);
 }
-.navbar-brand { display: flex; align-items: center; gap: 11px; flex-shrink: 0; text-decoration: none; border-radius: 14px; }
+.navbar-brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; text-decoration: none; border-radius: 6px; }
 .brand-mark {
-  width: 40px; height: 40px; flex-shrink: 0; overflow: hidden; border-radius: 11px;
-  background: rgba(255, 255, 255, .06); box-shadow: 0 0 0 1px rgba(255, 255, 255, .15);
-  transition: transform .25s var(--ease), opacity .2s ease;
+  width: 32px; height: 32px; flex-shrink: 0; overflow: hidden; border-radius: 7px;
+  background: rgba(255, 255, 255, .05); box-shadow: 0 0 0 1px rgba(255, 255, 255, .13);
 }
 .brand-mark img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.navbar-brand:hover .brand-mark { transform: translateY(-1px); opacity: .9; }
-.brand-copy { display: flex; flex-direction: column; gap: 3px; line-height: 1; }
-.brand-name { font-family: var(--font); font-size: 1rem; font-weight: 680; letter-spacing: .015em; color: #fff; }
-.brand-sub { color: var(--text-3); font-size: .55rem; font-weight: 550; letter-spacing: .13em; text-transform: uppercase; }
-.navbar-links { display: flex; align-items: center; gap: 2px; min-width: 0; margin-left: 4px; }
+.brand-name { color: #f1f3f5; font-family: var(--font-body); font-size: .96rem; font-weight: 650; letter-spacing: .005em; transition: color .15s ease; }
+.navbar-brand:hover .brand-name { color: #fff; }
+.navbar-links { display: flex; align-items: center; gap: 1px; min-width: 0; height: 100%; margin-left: 8px; }
 .navbar-link {
-  padding: .46rem .72rem; border-radius: 999px;
-  color: var(--text-2); font-size: .82rem; font-weight: 560; white-space: nowrap;
-  text-decoration: none; transition: color .2s ease, background .2s ease, box-shadow .2s ease;
+  position: relative; display: inline-flex; align-items: center; height: 100%; padding: 0 .72rem;
+  border-radius: 0; color: var(--text-2); font-size: .82rem; font-weight: 500; white-space: nowrap; text-decoration: none;
+  transition: color .15s ease;
 }
-.navbar-link:hover { color: #fff; background: rgba(255, 255, 255, .10); }
-.navbar-link.active {
-  color: #171b22; font-weight: 680;
-  background: rgba(244, 246, 249, .94);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .45);
+.navbar-link:hover { color: #fff; background: transparent; }
+.navbar-link.active { color: #fff; font-weight: 600; background: transparent; box-shadow: none; }
+.navbar-link.active::after {
+  content: ''; position: absolute; left: .72rem; right: .72rem; bottom: 15px; height: 1px;
+  background: #eef1f4;
 }
-.navbar-tools { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-left: auto; }
-.wallpaper-pill {
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: .36rem .55rem; border-radius: 999px;
-  color: var(--text-2); font-size: .63rem; font-weight: 650; letter-spacing: .11em; white-space: nowrap;
-}
+.navbar-tools { display: flex; align-items: center; gap: 12px; flex-shrink: 0; margin-left: auto; }
+.wallpaper-pill { display: inline-flex; align-items: center; gap: 7px; color: var(--text-3); font-size: .68rem; font-weight: 500; white-space: nowrap; }
 .wallpaper-dot {
-  width: 7px; height: 7px; flex-shrink: 0; border-radius: 50%;
-  background: var(--post); box-shadow: 0 0 0 3px rgba(217, 189, 133, .12);
-  transition: background .3s ease, box-shadow .3s ease;
+  width: 6px; height: 6px; flex-shrink: 0; border-radius: 50%;
+  background: var(--post); transition: background .25s ease;
 }
-body[data-wallpaper="ready"] .wallpaper-dot { background: var(--get); box-shadow: 0 0 0 3px rgba(143, 214, 186, .12); }
-body[data-wallpaper="error"] .wallpaper-dot { background: var(--red); box-shadow: 0 0 0 3px rgba(230, 160, 160, .12); }
+body[data-wallpaper="ready"] .wallpaper-dot { background: var(--get); }
+body[data-wallpaper="error"] .wallpaper-dot { background: var(--red); }
 body[data-wallpaper="loading"] .wallpaper-dot { animation: dot-pulse 1.4s ease-in-out infinite; }
-@keyframes dot-pulse { 50% { opacity: .35; transform: scale(.84); } }
+@keyframes dot-pulse { 50% { opacity: .35; } }
 .wallpaper-refresh {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  padding: .47rem .76rem; border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .075);
-  color: #f0f8ff; font-size: .75rem; font-weight: 600; white-space: nowrap; cursor: pointer;
-  transition: background .2s ease, border-color .2s ease, transform .2s var(--ease), opacity .2s ease;
+  padding: 6px 10px; border: 1px solid var(--glass-line); border-radius: 5px; background: transparent;
+  color: var(--text-2); font-size: .73rem; font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: color .15s ease, border-color .15s ease, background .15s ease, opacity .15s ease;
 }
-.wallpaper-refresh svg { width: 14px; height: 14px; flex-shrink: 0; }
-.wallpaper-refresh:hover { background: rgba(255, 255, 255, .15); border-color: var(--glass-line-strong); transform: translateY(-1px); }
-.wallpaper-refresh.is-loading { opacity: .68; cursor: wait; transform: none; }
+.wallpaper-refresh svg { width: 13px; height: 13px; flex-shrink: 0; }
+.wallpaper-refresh:hover { color: #fff; border-color: var(--glass-line-strong); background: rgba(255, 255, 255, .06); }
+.wallpaper-refresh.is-loading { opacity: .58; cursor: wait; }
 .wallpaper-refresh.is-loading svg { animation: spin .9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ── Page shell ── */
 .container {
   width: min(1180px, calc(100% - 40px)); max-width: 1180px;
-  margin: 0 auto; padding: 30px 0 56px; min-height: calc(100vh - 180px);
+  margin: 0 auto; padding: 94px 0 56px; min-height: calc(100vh - 180px);
 }
 .footer {
   width: min(1180px, calc(100% - 40px)); margin: 0 auto 26px; padding: 16px 20px;
@@ -817,13 +809,17 @@ p[style*="color:var(--text-2)"] code { font-size: .9em; }
 
 /* ── Responsive ── */
 @media (max-width: 1080px) {
-  .navbar { flex-wrap: wrap; row-gap: 7px; padding: 9px 11px 8px 14px; }
+  html { scroll-padding-top: 124px; }
+  .navbar { height: auto; flex-wrap: wrap; row-gap: 1px; padding: 9px 18px 4px; gap: 4px 14px; }
   .navbar-links {
-    order: 3; flex: 1 0 100%; margin: 0; padding: 1px 0 2px;
+    order: 3; flex: 1 0 100%; height: 32px; margin: 0;
     overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
   }
   .navbar-links::-webkit-scrollbar { display: none; }
+  .navbar-link { height: 32px; padding: 0 .66rem; font-size: .8rem; }
+  .navbar-link.active::after { left: .66rem; right: .66rem; bottom: 3px; }
   .wallpaper-pill { display: none; }
+  .container { padding-top: 128px; }
   .hero { gap: 28px; }
 }
 @media (max-width: 920px) {
@@ -838,15 +834,17 @@ p[style*="color:var(--text-2)"] code { font-size: .9em; }
   .mp-wrap { padding: 16px; }
 }
 @media (max-width: 680px) {
-  html { scroll-padding-top: 140px; }
-  .navbar { top: 8px; width: calc(100% - 20px); margin-top: 8px; border-radius: 21px; padding: 8px 9px 7px 11px; gap: 8px; }
-  .brand-mark { width: 36px; height: 36px; border-radius: 12px; }
-  .brand-name { font-size: .94rem; }
-  .brand-sub { display: none; }
-  .navbar-link { padding: .42rem .7rem; font-size: .79rem; }
-  .wallpaper-refresh { width: 36px; height: 36px; padding: 0; }
+  html { scroll-padding-top: 112px; }
+  .navbar { padding: 8px 12px 3px; column-gap: 8px; }
+  .brand-mark { width: 30px; height: 30px; border-radius: 6px; }
+  .brand-name { font-size: .92rem; }
+  .navbar-brand { gap: 8px; }
+  .navbar-links { height: 33px; }
+  .navbar-link { height: 33px; padding: 0 .62rem; font-size: .79rem; }
+  .navbar-link.active::after { left: .62rem; right: .62rem; bottom: 3px; }
+  .wallpaper-refresh { width: 31px; height: 31px; padding: 0; }
   .wallpaper-refresh span { display: none; }
-  .container { width: calc(100% - 24px); padding: 20px 0 40px; }
+  .container { width: calc(100% - 24px); padding: 118px 0 40px; }
   .footer { width: calc(100% - 24px); margin-bottom: 18px; padding: 14px 8px; font-size: .72rem; }
   .hero { padding: 31px 0 16px; gap: 22px; }
   .hero .eyebrow { margin-bottom: 19px; font-size: .62rem; letter-spacing: .075em; padding: 6px 11px; gap: 7px; }
@@ -915,10 +913,11 @@ p[style*="color:var(--text-2)"] code { font-size: .9em; }
   .try-btn { padding: .62rem 1.05rem; font-size: .82rem; }
 }
 @media (max-width: 390px) {
+  .container { padding-top: 114px; }
   .hero-stats { grid-template-columns: 1fr 1fr; }
   .hero-stat .num { font-size: 1.5rem; }
   .console-response div { flex-direction: column; gap: 1px; }
-  .wallpaper-refresh { width: 34px; height: 34px; }
+  .wallpaper-refresh { width: 29px; height: 29px; }
 }
 
 /* ── Accessibility / graceful degradation ── */
@@ -945,7 +944,7 @@ p[style*="color:var(--text-2)"] code { font-size: .9em; }
 
 // ── Shared browser helpers (no backticks or template placeholders inside) ──
 export const SHARED_JS = String.raw`
-var SITE_ORIGIN = window.location.origin;
+var SITE_ORIGIN = 'https://api.jerrynis.com';
 var WALLPAPER_INITIAL = new Promise(function(resolve) { window.__resolveWallpaperInitial = resolve; });
 var WALLPAPER_INITIAL_SETTLED = false;
 
@@ -999,7 +998,7 @@ function esc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-// 复制使用示例时：去掉请求方法前缀，把路径补成当前站点下的完整链接
+// 复制使用示例时：去掉请求方法前缀，把路径补成固定接口域名下的完整链接
 function copyCode(raw, btn) {
   var t = String(raw).replace(/^\s*(GET|POST|PUT|DELETE|HEAD|OPTIONS|PATCH)\s+/i, '');
   if (t.charAt(0) === '/') t = SITE_ORIGIN + t;
@@ -1049,7 +1048,7 @@ function hidePageLoader() {
   Promise.race([Promise.all([WALLPAPER_INITIAL, pageLoaded]), safety]).then(finishBoot, finishBoot);
 })();
 
-// 蔚蓝档案随机壁纸背景：只请求当前站点的 /ba/wallpaper。
+// 蔚蓝档案随机壁纸背景：固定请求 https://api.jerrynis.com/ba/wallpaper。
 // 该层独立于页面内容；前端路由切换选项卡时不会重新执行，也不会重新取图。
 (function initWallpaper() {
   var scene = document.querySelector('.bg-scene');
@@ -1070,7 +1069,7 @@ function hidePageLoader() {
       buttons[i].classList.toggle('is-loading', state === 'loading');
       buttons[i].setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
       if (state === 'error') buttons[i].title = '壁纸加载失败，点击重试';
-      else buttons[i].title = '从当前站点随机换一张蔚蓝档案壁纸';
+      else buttons[i].title = '从 api.jerrynis.com 随机换一张蔚蓝档案壁纸';
     }
     if (state === 'ready' || state === 'error') settleWallpaperInitial(state);
   }
@@ -1122,8 +1121,8 @@ function hidePageLoader() {
   function loadWallpaper() {
     var token = ++seq;
     setState('loading');
-    var url = '/ba/wallpaper?orientation=auto&_bg=' + Date.now() + '-' + Math.floor(Math.random() * 100000);
-    fetch(url, { cache: 'no-store' }).then(function(res) {
+    var url = SITE_ORIGIN + '/ba/wallpaper?orientation=auto&_bg=' + Date.now() + '-' + Math.floor(Math.random() * 100000);
+    fetch(url, { cache: 'no-store', mode: 'cors', credentials: 'omit' }).then(function(res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.blob();
     }).then(function(blob) {
